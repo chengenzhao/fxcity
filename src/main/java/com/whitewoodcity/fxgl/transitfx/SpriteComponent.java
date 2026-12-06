@@ -4,24 +4,112 @@ import com.almasb.fxgl.entity.component.Component;
 import io.javafx.whitewoodcity.JsonFile;
 import io.javafx.whitewoodcity.jvg.JVG;
 import io.javafx.whitewoodcity.jvg.JsonKeys;
+import io.javafx.whitewoodcity.transition.FrameJsonKeys;
+import io.javafx.whitewoodcity.transition.Rotates;
+import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
+import javafx.animation.Animation;
 import javafx.application.Platform;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.CountDownLatch;
 
 public class SpriteComponent extends Component {
-  public static final String FACTOR_KEY = "factor";
+  public static final String FACTOR_KEY = "_factor";
+  protected final double factor;
+
+  protected Map<String, ImageView> imageViewMap = new HashMap<>();
+  protected List<String> imageViewOrder = new ArrayList<>();
+  protected Map<String, Rotates> rotatesMap = new HashMap<>();
+
+  protected SpriteComponent(double factor) {
+    this.factor = factor;
+  }
+
+  public double getFactor() {
+    return factor;
+  }
+
+  public void buildImageViews(Map<String, Image> jvgMap, JsonObject rotateNumJson) {
+    CountDownLatch latch = new CountDownLatch(jvgMap.size());
+    for (var name : jvgMap.keySet()) {
+      var obj = jvgMap.get(name);
+      int rotateNum = rotateNumJson.getInteger(name);
+
+      if (Platform.isFxApplicationThread()) {
+        buildImageView(name,obj,rotateNum);
+        latch.countDown();
+      } else {
+        Platform.runLater(() -> {
+          buildImageView(name,obj, rotateNum);
+          latch.countDown();
+        });
+      }
+    }
+
+    try {
+      latch.await();
+    } catch (Exception e) {
+      throw new RuntimeException(e);
+    }
+  }
+
+  private void buildImageView(String name, Image image, int rotateNum) {
+    var view = new ImageView(image);
+    imageViewMap.put(name, view);
+    rotatesMap.put(name, new Rotates(view, rotateNum));
+  }
+
+  public void buildRotations(JsonObject actionsJsonObject){
+    for(var actionName:actionsJsonObject.fieldNames()){
+      var action = actionsJsonObject.getJsonObject(actionName);
+      for(var componentName:action.fieldNames()){
+        var value = action.getValue(componentName);
+        switch (value){
+          case JsonObject obj -> rotatesMap.get(componentName).record(actionName, obj.toString(), factor, false);
+          case JsonArray array -> rotatesMap.get(componentName).record(actionName, array.toString(), factor, false);
+          default -> throw new RuntimeException(value + " is not a valid Json Obj or Array");
+        }
+      }
+    }
+  }
+
+  public void buildImageViewOrder(JsonArray array){
+    if (array == null) return;
+    array.stream()
+        .filter(String.class::isInstance)
+        .map(String.class::cast)
+        .forEach(imageViewOrder::add);
+  }
+
+  @Override
+  public void onAdded() {
+    for(var component:imageViewOrder){
+      entity.getViewComponent().addChild(imageViewMap.get(component));
+    }
+    loop();
+  }
+
+  protected void loop(){
+    loop(FrameJsonKeys.DEFAULT_TRANSITION_NAME.key());
+  }
+
+  protected void loop(String actionName){
+    var rotate = rotatesMap.get(imageViewOrder.getLast());
+    if(rotate.containsTransition(actionName)) rotatesMap.values().forEach(r -> r.loop(actionName));
+    else if(rotate.containsPose(actionName)) rotatesMap.values().forEach(r -> r.pose(actionName));
+    else throw new RuntimeException("The action:"+ actionName + " hasn't been recorded yet!");
+  }
 
   public static JsonObject loadJson(JsonFile jsonFile, double factor, JsonFile... actions) {
 
     var jsonString = jsonFile.getJsonString();
     var jsonObject = new JsonObject(jsonString);
-    var actionArray = jsonObject.getJsonArray(JsonKeys.ACTIONS.key());
+    var actionArray = jsonObject.getJsonObject(JsonKeys.ACTIONS.key());
     for (var action : actions) {
-      actionArray.add(new JsonObject().put(action.getFileName(),new JsonObject(action.getJsonString())));
+      actionArray.put(action.getFileName(),new JsonObject(action.getJsonString()));
     }
     jsonObject.put(FACTOR_KEY, factor);
 
