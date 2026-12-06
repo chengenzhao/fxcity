@@ -8,7 +8,6 @@ import io.javafx.whitewoodcity.transition.FrameJsonKeys;
 import io.javafx.whitewoodcity.transition.Rotates;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
-import javafx.animation.Animation;
 import javafx.application.Platform;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -20,8 +19,8 @@ public class SpriteComponent extends Component {
   public static final String FACTOR_KEY = "_factor";
   protected final double factor;
 
+  protected List<String> order = new ArrayList<>();
   protected Map<String, ImageView> imageViewMap = new HashMap<>();
-  protected List<String> imageViewOrder = new ArrayList<>();
   protected Map<String, Rotates> rotatesMap = new HashMap<>();
 
   protected SpriteComponent(double factor) {
@@ -32,10 +31,10 @@ public class SpriteComponent extends Component {
     return factor;
   }
 
-  public void buildImageViews(Map<String, Image> jvgMap, JsonObject rotateNumJson) {
-    CountDownLatch latch = new CountDownLatch(jvgMap.size());
-    for (var name : jvgMap.keySet()) {
-      var obj = jvgMap.get(name);
+  public void buildImageViews(Map<String, Image> imageMap, JsonObject rotateNumJson) {
+    CountDownLatch latch = new CountDownLatch(imageMap.size());
+    for (var name : imageMap.keySet()) {
+      var obj = imageMap.get(name);
       int rotateNum = rotateNumJson.getInteger(name);
 
       if (Platform.isFxApplicationThread()) {
@@ -76,17 +75,17 @@ public class SpriteComponent extends Component {
     }
   }
 
-  public void buildImageViewOrder(JsonArray array){
+  public void buildAttachOrder(JsonArray array){
     if (array == null) return;
     array.stream()
         .filter(String.class::isInstance)
         .map(String.class::cast)
-        .forEach(imageViewOrder::add);
+        .forEach(order::add);
   }
 
   @Override
   public void onAdded() {
-    for(var component:imageViewOrder){
+    for(var component: order){
       entity.getViewComponent().addChild(imageViewMap.get(component));
     }
     loop();
@@ -97,7 +96,7 @@ public class SpriteComponent extends Component {
   }
 
   protected void loop(String actionName){
-    var rotate = rotatesMap.get(imageViewOrder.getLast());
+    var rotate = rotatesMap.get(order.getLast());
     if(rotate.containsTransition(actionName)) rotatesMap.values().forEach(r -> r.loop(actionName));
     else if(rotate.containsPose(actionName)) rotatesMap.values().forEach(r -> r.pose(actionName));
     else throw new RuntimeException("The action:"+ actionName + " hasn't been recorded yet!");
