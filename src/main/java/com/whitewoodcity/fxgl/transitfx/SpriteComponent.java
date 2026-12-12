@@ -121,6 +121,14 @@ public class SpriteComponent extends Component {
     });
   }
 
+  protected void gotoLoop(String action) {
+    rotatesMap.values().forEach(r -> {
+      if(r.containsTransition(action)) {
+        r.gotoLoop(action);
+      }
+    });
+  }
+
   protected void stop(){
     rotatesMap.values().forEach(AbstractTransitions::stop);
   }
