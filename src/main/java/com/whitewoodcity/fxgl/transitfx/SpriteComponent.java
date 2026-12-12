@@ -4,10 +4,12 @@ import com.almasb.fxgl.entity.component.Component;
 import io.javafx.whitewoodcity.JsonFile;
 import io.javafx.whitewoodcity.jvg.JVG;
 import io.javafx.whitewoodcity.jvg.JsonKeys;
+import io.javafx.whitewoodcity.transition.AbstractTransitions;
 import io.javafx.whitewoodcity.transition.FrameJsonKeys;
 import io.javafx.whitewoodcity.transition.Rotates;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
+import javafx.animation.Animation;
 import javafx.application.Platform;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -95,11 +97,32 @@ public class SpriteComponent extends Component {
     loop(FrameJsonKeys.DEFAULT_TRANSITION_NAME.key());
   }
 
-  protected void loop(String actionName){
+  protected void loop(String action){
     var rotate = rotatesMap.get(order.getLast());
-    if(rotate.containsTransition(actionName)) rotatesMap.values().forEach(r -> r.loop(actionName));
-    else if(rotate.containsPose(actionName)) rotatesMap.values().forEach(r -> r.pose(actionName));
-    else throw new RuntimeException("The action:"+ actionName + " hasn't been recorded yet!");
+    if(rotate.containsTransition(action)) rotatesMap.values().forEach(r -> r.loop(action));
+    else if(rotate.containsPose(action)) rotatesMap.values().forEach(r -> r.pose(action));
+    else throw new RuntimeException("The action:"+ action + " hasn't been recorded yet!");
+  }
+
+  protected void play(String action){
+    rotatesMap.values().forEach(r -> {
+      if(r.containsTransition(action)) {
+        r.stop();
+        r.play(action);
+      }
+    });
+  }
+
+  protected void playNoOverride(String action){
+    rotatesMap.values().forEach(r -> {
+      if(r.containsTransition(action)) {
+        r.playNoOverride(action);
+      }
+    });
+  }
+
+  protected void stop(){
+    rotatesMap.values().forEach(AbstractTransitions::stop);
   }
 
   public static JsonObject loadJson(JsonFile jsonFile, double factor, JsonFile... actions) {
