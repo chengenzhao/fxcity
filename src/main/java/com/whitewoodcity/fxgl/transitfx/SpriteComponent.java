@@ -1,6 +1,7 @@
 package com.whitewoodcity.fxgl.transitfx;
 
 import com.almasb.fxgl.entity.component.Component;
+import io.javafx.whitewoodcity.JVGComponent;
 import io.javafx.whitewoodcity.JsonFile;
 import io.javafx.whitewoodcity.jvg.JVG;
 import io.javafx.whitewoodcity.jvg.JsonKeys;
@@ -125,6 +126,14 @@ public class SpriteComponent extends Component {
     rotatesMap.values().forEach(r -> {
       if(r.containsTransition(action)) {
         r.gotoLoop(action);
+      }
+    });
+  }
+
+  protected void pose(String action) {
+    rotatesMap.values().forEach(r -> {
+      if(r.containsPose(action)) {
+        r.pose(action);
       }
     });
   }
