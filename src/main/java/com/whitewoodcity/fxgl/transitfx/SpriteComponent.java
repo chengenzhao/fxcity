@@ -98,11 +98,19 @@ public class SpriteComponent extends Component {
     loop(FrameJsonKeys.DEFAULT_TRANSITION_NAME.key());
   }
 
+  protected void loop(JsonFile jsonFile){
+    loop(jsonFile.getFileName());
+  }
+
   protected void loop(String action){
     var rotate = rotatesMap.get(order.getLast());
     if(rotate.containsTransition(action)) rotatesMap.values().forEach(r -> r.loop(action));
     else if(rotate.containsPose(action)) rotatesMap.values().forEach(r -> r.pose(action));
     else throw new RuntimeException("The action:"+ action + " hasn't been recorded yet!");
+  }
+
+  protected void play(JsonFile jsonFile){
+    play(jsonFile.getFileName());
   }
 
   protected void play(String action){
@@ -114,6 +122,10 @@ public class SpriteComponent extends Component {
     });
   }
 
+  protected void playNoOverride(JsonFile jsonFile){
+    playNoOverride(jsonFile.getFileName());
+  }
+
   protected void playNoOverride(String action){
     rotatesMap.values().forEach(r -> {
       if(r.containsTransition(action)) {
@@ -122,12 +134,20 @@ public class SpriteComponent extends Component {
     });
   }
 
+  protected void gotoLoop(JsonFile jsonFile){
+    gotoLoop(jsonFile.getFileName());
+  }
+
   protected void gotoLoop(String action) {
     rotatesMap.values().forEach(r -> {
       if(r.containsTransition(action)) {
         r.gotoLoop(action);
       }
     });
+  }
+
+  protected void pose(JsonFile jsonFile){
+    pose(jsonFile.getFileName());
   }
 
   protected void pose(String action) {
