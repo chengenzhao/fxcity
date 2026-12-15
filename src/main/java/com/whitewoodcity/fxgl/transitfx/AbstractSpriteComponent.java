@@ -1,7 +1,6 @@
 package com.whitewoodcity.fxgl.transitfx;
 
 import com.almasb.fxgl.entity.component.Component;
-import io.javafx.whitewoodcity.JVGComponent;
 import io.javafx.whitewoodcity.JsonFile;
 import io.javafx.whitewoodcity.jvg.JVG;
 import io.javafx.whitewoodcity.jvg.JsonKeys;
@@ -10,7 +9,6 @@ import io.javafx.whitewoodcity.transition.FrameJsonKeys;
 import io.javafx.whitewoodcity.transition.Rotates;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
-import javafx.animation.Animation;
 import javafx.application.Platform;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -18,7 +16,7 @@ import javafx.scene.image.ImageView;
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
 
-public class SpriteComponent extends Component {
+public abstract class AbstractSpriteComponent extends Component {
   public static final String FACTOR_KEY = "_factor";
   protected final double factor;
 
@@ -26,7 +24,7 @@ public class SpriteComponent extends Component {
   protected Map<String, ImageView> imageViewMap = new HashMap<>();
   protected Map<String, Rotates> rotatesMap = new HashMap<>();
 
-  protected SpriteComponent(double factor) {
+  protected AbstractSpriteComponent(double factor) {
     this.factor = factor;
   }
 
@@ -118,6 +116,18 @@ public class SpriteComponent extends Component {
       if(r.containsTransition(action)) {
         r.stop();
         r.play(action);
+      }
+    });
+  }
+
+  protected void playIdle(JsonFile jsonFile) {
+    playIdle(jsonFile.getFileName());
+  }
+
+  protected void playIdle(String action) {
+    rotatesMap.values().forEach(r -> {
+      if(r.containsTransition(action)) {
+        r.playIdle(action);
       }
     });
   }
